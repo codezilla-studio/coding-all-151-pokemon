@@ -186,7 +186,37 @@
   .dlg-code { background: rgba(0, 0, 0, .25); }
 
   @media (max-width: 760px) { header { margin: 8px 8px 4px; padding: 8px 10px; border-radius: 16px; } }
-  @media (prefers-reduced-motion: reduce) { body::after, .card, dialog[open], .dino { animation: none; } }
+
+  /* ================= Effekte (30.11.) ================= */
+  /* Kopf: Rand mit langsam umlaufendem Farbverlauf */
+  @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  header { border: 1px solid transparent;
+           background: linear-gradient(var(--glass), var(--glass)) padding-box,
+                       conic-gradient(from var(--ang), rgba(74,222,128,.55), rgba(147,51,234,.35), rgba(249,168,212,.45), rgba(255,255,255,.05) 60%, rgba(74,222,128,.55)) border-box;
+           animation: spin 10s linear infinite; }
+  @keyframes spin { to { --ang: 360deg; } }
+  /* schwebende Pixel im Hintergrund (Canvas) */
+  #pixels { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  /* Lichtkegel folgt der Maus über dem Raster */
+  main { position: relative; }
+  main::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s;
+                background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(74, 222, 128, .10), transparent 70%); }
+  main:hover::after { opacity: 1; }
+  #grid { position: relative; z-index: 1; }
+  /* Kacheln kippen in 3D zur Maus, ein Glanzlicht wandert mit */
+  .card:not(.todo):hover { transform: perspective(500px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px) scale(1.16); }
+  .card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; border-radius: inherit;
+                 background: radial-gradient(circle at var(--px, 50%) var(--py, 0%), rgba(255, 255, 255, .28), transparent 55%); }
+  .card:not(.todo):hover::after { opacity: 1; }
+  .card .nr { z-index: 2; }
+  /* Neuestes Pokémon (letzte 24 Std.): NEW-Abzeichen und pulsierender Ring */
+  .card.new { box-shadow: 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 55%, transparent); animation: tileIn .5s backwards, pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 2px var(--c), 0 0 28px color-mix(in srgb, var(--c) 75%, transparent); } }
+  .card .badge { position: absolute; right: calc(var(--s) * .08); top: calc(var(--s) * .08); z-index: 3; pointer-events: none;
+                 font: 800 max(7px, calc(var(--s) * .13))/1 var(--ui); letter-spacing: .06em; color: #0a0a10;
+                 background: var(--green); padding: .25em .4em; border-radius: 99px; }
+
+  @media (prefers-reduced-motion: reduce) { body::after, .card, .card.new, dialog[open], .dino, header { animation: none; } #pixels { display: none; } }
 </style>
 <header>
   <div class="hero">
@@ -209,6 +239,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.33l-.53 3.49h-2.8V24C19.62 23.1 24 18.1 24 12.07z"/></svg>Facebook</a>
   </nav>
 </header>
+<canvas id="pixels" aria-hidden="true"></canvas>
 <main><div id="grid"></div></main>
 <div id="tip"></div>
 <dialog id="dlg">
@@ -329,10 +360,61 @@ function render() {
     if (done) { el.onclick = () => openCode(n); el.setAttribute('aria-label', `#${pad(n)} ${NAMES[n - 1]}`); }
     grid.appendChild(el);
   }
-  document.getElementById('count').textContent = `${live.size} / 151 coded`;
+  // Neuestes Pokémon der letzten 24 Std. hervorheben
+  const newest = [...live].filter(n => releaseOf(n) > now - 864e5).sort((a, b) => releaseOf(b) - releaseOf(a))[0];
+  const nc = newest && grid.children[newest - 1];
+  if (nc) { nc.classList.add('new'); nc.insertAdjacentHTML('beforeend', '<span class="badge">NEW</span>'); }
+  countUp(live.size);
   requestAnimationFrame(() => { document.getElementById('bar').style.width = `${live.size / 151 * 100}%`; });
   fit();
 }
+
+// Zähler zählt hoch statt zu springen
+let shown = 0;
+function countUp(to) {
+  const el = document.getElementById('count'), from = shown, t0 = performance.now();
+  const tick = t => {
+    const k = Math.min(1, (t - t0) / 900), v = Math.round(from + (to - from) * (1 - (1 - k) ** 3));
+    el.textContent = `${v} / 151 coded`; shown = v;
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+// Effekte mit der Maus: Lichtkegel über dem Raster, Kacheln kippen zur Maus
+const mainEl = document.querySelector('main');
+mainEl.addEventListener('pointermove', e => {
+  const m = mainEl.getBoundingClientRect();
+  mainEl.style.setProperty('--mx', `${e.clientX - m.left}px`); mainEl.style.setProperty('--my', `${e.clientY - m.top}px`);
+  const c = e.target.closest('.card:not(.todo)');
+  if (!c || e.pointerType === 'touch') return;
+  const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  c.style.setProperty('--ry', `${(x - .5) * 22}deg`); c.style.setProperty('--rx', `${(.5 - y) * 22}deg`);
+  c.style.setProperty('--px', `${x * 100}%`); c.style.setProperty('--py', `${y * 100}%`);
+});
+
+// Schwebende Pixel im Hintergrund – wenige, langsam, in Dino-Farben
+(function pixels() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.getElementById('pixels'), g = cv.getContext('2d'), COLS = ['#4ade80', '#f9a8d4', '#bbf7d0', '#c084fc'];
+  let W, H, P = [];
+  const size = () => { const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  size(); addEventListener('resize', size);
+  const make = y => ({ x: Math.random() * W, y: y ?? H + 10, s: 2 + Math.random() * 4, v: .15 + Math.random() * .35,
+                       a: .15 + Math.random() * .35, c: COLS[Math.random() * COLS.length | 0], w: Math.random() * 6.28 });
+  for (let k = 0; k < Math.min(60, W / 25); k++) P.push(make(Math.random() * H));
+  (function loop() {
+    if (!document.hidden) {
+      g.clearRect(0, 0, W, H);
+      for (const p of P) {
+        p.y -= p.v; p.w += .01; if (p.y < -10) Object.assign(p, make());
+        g.globalAlpha = p.a * (.6 + .4 * Math.sin(p.w * 3)); g.fillStyle = p.c;
+        g.fillRect(Math.round(p.x + Math.sin(p.w) * 8), Math.round(p.y), p.s, p.s);
+      }
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
 
 // Größte Kachelgröße suchen, bei der alle 151 in den freien Platz passen
 function fit() {

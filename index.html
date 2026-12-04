@@ -100,6 +100,7 @@
            background: rgba(255,255,255,.06); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
   .dlg-head .dlg-social a:hover { border-color: var(--c); transform: translateY(-2px); }
   .dlg-social svg { width: 16px; height: 16px; fill: #fff; }
+  .dlg-head .dlg-social a[hidden] { display: none; }   /* GitHub-Symbol in der 🧬-Ansicht ausblenden */
   .dlg-social .yt svg { fill: #ff4e45; } .dlg-social .ig svg { fill: #f472b6; } .dlg-social .fb svg { fill: #1877f2; }
   .dlg-head h2 b { color: var(--c); }
   .dlg-head button, .dlg-head a { font: 600 13px "JetBrains Mono", Consolas, ui-monospace, monospace; color: #0a0a10; background: var(--c, var(--green)); border: 0;
@@ -249,9 +250,7 @@
       <nav class="dlg-social" id="dlgSocial" aria-label="Watch it being coded"></nav>
       <button class="evo" id="evoBtn" hidden>🧬 Evolution</button>
       <button id="copy">📋 Copy code</button>
-      <a id="open" target="_blank" rel="noopener">↗ Open</a>
-      <a class="evo" id="gh" target="_blank" rel="noopener" title="View the code on GitHub">&lt;/&gt; GitHub</a>
-      <button class="ghost" id="close">✕</button>
+      <a id="open" target="_blank" rel="noopener">↗ Open</a>      <button class="ghost" id="close">✕</button>
     </div>
     <div class="dlg-art" id="dlgArt"></div>
     <pre class="dlg-code" id="dlgCode"></pre>
@@ -464,6 +463,10 @@ document.querySelectorAll('.socials a').forEach(a => {
   b.title = `Watch on ${a.title}`; b.setAttribute('aria-label', b.title);
   document.getElementById('dlgSocial').appendChild(b);
 });
+// Kleines GitHub-Symbol hinter den Kanälen – führt zum Code des Pokémon im Repo
+document.getElementById('dlgSocial').insertAdjacentHTML('beforeend',
+  `<a class="gh" id="gh" target="_blank" rel="noopener" title="View the code on GitHub" aria-label="View the code on GitHub">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>`);
 let codeText = '';
 const dlgArt = document.getElementById('dlgArt'), openBtn = document.getElementById('open'), ghBtn = document.getElementById('gh');
 async function openCode(n) {

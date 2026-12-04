@@ -476,7 +476,7 @@ async function openCode(n) {
   dlgArt.className = 'dlg-art';
   dlgArt.innerHTML = `<iframe src="${fileOf(n)}" title="${NAMES[n - 1]}"></iframe>`;
   openBtn.href = fileOf(n); openBtn.hidden = false;
-  ghBtn.href = `https://github.com/${REPO}/blob/main/${fileOf(n)}`; ghBtn.hidden = false;
+  ghBtn.href = `https://github.com/${REPO}/blob/main/${fileOf(n)}`; ghBtn.title = 'View the code on GitHub';
   history.replaceState(null, '', '#' + pad(n));   // Direktlink zum Teilen, z. B. …/#055
   // Ganze Linie gecodet → 🧬 Evolution anbieten
   const line = LINES.find(l => l.flat().includes(n)).flat();
@@ -495,7 +495,9 @@ async function openEvo(nums, color) {
   dlgArt.className = 'dlg-art row';
   dlgArt.innerHTML = nums.map((n, k) => (k ? '<span class="arrow">→</span>' : '') +
     `<iframe src="${fileOf(n)}" title="${NAMES[n - 1]}"></iframe>`).join('');
-  openBtn.hidden = true; evoBtn.hidden = true; ghBtn.hidden = true;
+  openBtn.hidden = true; evoBtn.hidden = true;
+  // Mehrere Pokémon → GitHub-Symbol führt zum ganzen Repo
+  ghBtn.href = `https://github.com/${REPO}`; ghBtn.title = 'View all the code on GitHub';
   document.getElementById('dlgCode').textContent = 'Loading code …';
   if (!dlg.open) dlg.showModal();
   const parts = await Promise.all(nums.map(n => fetch(fileOf(n)).then(r => r.text()).catch(() => '')));

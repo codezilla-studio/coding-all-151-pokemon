@@ -250,6 +250,7 @@
       <button class="evo" id="evoBtn" hidden>🧬 Evolution</button>
       <button id="copy">📋 Copy code</button>
       <a id="open" target="_blank" rel="noopener">↗ Open</a>
+      <a class="evo" id="gh" target="_blank" rel="noopener" title="View the code on GitHub">&lt;/&gt; GitHub</a>
       <button class="ghost" id="close">✕</button>
     </div>
     <div class="dlg-art" id="dlgArt"></div>
@@ -464,7 +465,7 @@ document.querySelectorAll('.socials a').forEach(a => {
   document.getElementById('dlgSocial').appendChild(b);
 });
 let codeText = '';
-const dlgArt = document.getElementById('dlgArt'), openBtn = document.getElementById('open');
+const dlgArt = document.getElementById('dlgArt'), openBtn = document.getElementById('open'), ghBtn = document.getElementById('gh');
 async function openCode(n) {
   const color = colorOf(n);
   dlg.style.setProperty('--c', color);
@@ -472,6 +473,8 @@ async function openCode(n) {
   dlgArt.className = 'dlg-art';
   dlgArt.innerHTML = `<iframe src="${fileOf(n)}" title="${NAMES[n - 1]}"></iframe>`;
   openBtn.href = fileOf(n); openBtn.hidden = false;
+  ghBtn.href = `https://github.com/${REPO}/blob/main/${fileOf(n)}`; ghBtn.hidden = false;
+  history.replaceState(null, '', '#' + pad(n));   // Direktlink zum Teilen, z. B. …/#055
   // Ganze Linie gecodet → 🧬 Evolution anbieten
   const line = LINES.find(l => l.flat().includes(n)).flat();
   evoBtn.hidden = !(line.length > 1 && line.every(k => live.has(k)));
@@ -489,7 +492,7 @@ async function openEvo(nums, color) {
   dlgArt.className = 'dlg-art row';
   dlgArt.innerHTML = nums.map((n, k) => (k ? '<span class="arrow">→</span>' : '') +
     `<iframe src="${fileOf(n)}" title="${NAMES[n - 1]}"></iframe>`).join('');
-  openBtn.hidden = true; evoBtn.hidden = true;
+  openBtn.hidden = true; evoBtn.hidden = true; ghBtn.hidden = true;
   document.getElementById('dlgCode').textContent = 'Loading code …';
   if (!dlg.open) dlg.showModal();
   const parts = await Promise.all(nums.map(n => fetch(fileOf(n)).then(r => r.text()).catch(() => '')));
@@ -503,7 +506,15 @@ document.getElementById('copy').onclick = async e => {
 };
 document.getElementById('close').onclick = () => dlg.close();
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-dlg.addEventListener('close', () => { dlgArt.innerHTML = ''; });
+dlg.addEventListener('close', () => { dlgArt.innerHTML = ''; history.replaceState(null, '', location.pathname + location.search); });
+// Direktlink: …/#055, …/#55 oder …/#golduck öffnet das Pokémon gleich mit Code
+function openFromHash() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  if (!h) return;
+  const n = /^\d+$/.test(h) ? +h : NAMES.findIndex((_, k) => slug(k + 1) === h.replace(/[^a-z0-9]/g, '')) + 1;
+  if (live.has(n)) openCode(n);
+}
+addEventListener('hashchange', openFromHash);
 
 // Dino: 16 × 16 Pixel als box-shadow – derselbe wie im Profilbild
 const DINO = ['................','........dddddd..','.......dggggggd.','.......dgwkggggd','.......dgggggggd','......pdggggdddd',
@@ -536,6 +547,6 @@ const TYPED = [['k', '.pokemon'], ['', ' { '], ['', 'pixels: '], ['s', '100% css
 })();
 
 render();
-codedSet().then(s => { coded = s; render(); }).catch(() => { document.getElementById('count').textContent = 'Could not load the list – try again later.'; });
+codedSet().then(s => { coded = s; render(); openFromHash(); }).catch(() => { document.getElementById('count').textContent = 'Could not load the list – try again later.'; });
 </script>
 </html>
